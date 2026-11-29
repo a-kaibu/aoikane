@@ -3,6 +3,8 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"net/http/httptest"
 	"testing"
 
@@ -10,6 +12,48 @@ import (
 )
 
 type fakeEngine struct{}
+
+type aliasEngine struct {
+	fakeEngine
+	voices []engine.Voice
+	want   string
+}
+
+func (e aliasEngine) Voices() []engine.Voice { return e.voices }
+
+func (e aliasEngine) Synthesize(ctx context.Context, r engine.Request) ([]byte, error) {
+	if r.Voice != e.want {
+		return nil, errors.New("unexpected synthesis voice: " + r.Voice)
+	}
+	return e.fakeEngine.Synthesize(ctx, r)
+}
+
+func TestVoiceAliases(t *testing.T) {
+	const aoi = "KotonohaAoi_ns_48"
+	const akane = "KotonohaAkane_ns_48"
+	for _, test := range []struct {
+		voice, installed, want string
+		status                 int
+	}{
+		{"aoi", aoi, aoi, 200}, {"AOI", aoi, aoi, 200}, {"葵", aoi, aoi, 200},
+		{"akane", akane, akane, 200}, {"茜", akane, akane, 200},
+		{aoi, aoi, aoi, 200}, {"aoi", "aoi", "aoi", 200},
+		{"en-alba", "en-alba", "en-alba", 200},
+		{"aoi", akane, "", 400},
+	} {
+		t.Run(test.voice+"/"+test.installed, func(t *testing.T) {
+			h := Handler(aliasEngine{voices: []engine.Voice{{ID: test.installed}}, want: test.want}, "")
+			body := fmt.Sprintf(`{"text":"hello","voice":%q}`, test.voice)
+			r := httptest.NewRequest("POST", "/v1/synthesize", bytes.NewBufferString(body))
+			r.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != test.status {
+				t.Fatalf("status %d, want %d: %s", w.Code, test.status, w.Body.String())
+			}
+		})
+	}
+}
 
 func (fakeEngine) Voices() []engine.Voice {
 	return []engine.Voice{{ID: "fixture", Name: "Fixture", SampleRate: 48000}}
@@ -65,4 +109,3 @@ func TestRemoteClient(t *testing.T) {
 		t.Fatal("bad token accepted")
 	}
 }
-

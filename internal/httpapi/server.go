@@ -42,16 +42,22 @@ func Handler(s engine.Synthesizer, token string) http.Handler {
 			return
 		}
 		if request.Voice != "" {
-			found := false
+			canonical := engine.CanonicalVoice(request.Voice)
+			var installed string
 			for _, v := range s.Voices() {
 				if v.ID == request.Voice {
-					found = true
+					installed = v.ID
+					break
+				}
+				if v.ID == canonical {
+					installed = v.ID
 				}
 			}
-			if !found {
+			if installed == "" {
 				jsonReply(w, 400, map[string]string{"error": "unknown voice"})
 				return
 			}
+			request.Voice = installed
 		}
 		wav, err := s.Synthesize(r.Context(), request)
 		if err != nil {

@@ -16,6 +16,18 @@ type Voice struct {
 	SampleRate int    `json:"sample_rate"`
 }
 
+// CanonicalVoice resolves the short names shared by the CLI and HTTP API.
+func CanonicalVoice(voice string) string {
+	switch strings.ToLower(voice) {
+	case "aoi", "葵":
+		return "KotonohaAoi_ns_48"
+	case "akane", "茜":
+		return "KotonohaAkane_ns_48"
+	default:
+		return voice
+	}
+}
+
 type Request struct {
 	Format   string  `json:"format,omitempty"`
 	Text     string  `json:"text"`

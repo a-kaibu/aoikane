@@ -41,7 +41,8 @@
                     "maxLength": 65536
                   },
                   "voice": {
-                    "type": "string"
+                    "type": "string",
+                    "description": "An installed voice ID or a Japanese voice alias (aoi, akane, 葵, 茜)."
                   },
                   "rate": {
                     "type": "number",

@@ -95,14 +95,7 @@ func synth(args []string) error {
 	language := f.String("language", "", "synthesis language (ja or en; default follows the voice)")
 	f.StringVar(&r.Format, "format", "", "wav or mp3 (default: inferred from output extension)")
 	f.Func("voice", "aoi, akane, en-alba, en-aoi, en-akane, or a voice ID", func(value string) error {
-		switch strings.ToLower(value) {
-		case "aoi", "葵":
-			r.Voice = "KotonohaAoi_ns_48"
-		case "akane", "茜":
-			r.Voice = "KotonohaAkane_ns_48"
-		default:
-			r.Voice = value
-		}
+		r.Voice = engine.CanonicalVoice(value)
 		return nil
 	})
 	f.Float64Var(&r.Rate, "rate", 1, "speech rate")
