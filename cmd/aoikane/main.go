@@ -341,6 +341,11 @@ func serve(args []string) error {
 		return err
 	}
 	defer listener.Close()
+	if os.Getenv("GOMEMLIMIT") == "" {
+		// A soft heap target keeps a long-running server from growing to
+		// twice its live synthesis buffers; GOMEMLIMIT overrides it.
+		debug.SetMemoryLimit(1536 << 20)
+	}
 	s, cleanup, err := openInstalledEngines(*dir, *englishDir)
 	if err != nil {
 		return err

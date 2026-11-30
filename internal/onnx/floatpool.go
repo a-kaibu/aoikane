@@ -249,3 +249,17 @@ func (g *Graph) graphUses(outputs []string) map[string]int {
 	}
 	return uses
 }
+
+// ReleasePooledBuffers drops every idle pooled buffer so the collector can
+// return its memory. Buffers in use are unaffected; later runs allocate anew.
+func ReleasePooledBuffers() {
+	floats.release()
+	ints.release()
+}
+
+func (p *bufferPool[T]) release() {
+	p.mu.Lock()
+	clear(p.free)
+	p.bytes = 0
+	p.mu.Unlock()
+}
