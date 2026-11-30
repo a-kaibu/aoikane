@@ -67,6 +67,9 @@ aoikane serve --listen 127.0.0.1:8080
 `GET /healthz`、`GET /v1/voices`、`POST /v1/synthesize`、`GET /openapi.json`。
 任意で`--token` / `AOIKANE_TOKEN`を設定できる。
 
+複数のリクエストは同時に合成する。1リクエスト内の複数の文も既定で2文ずつ並列に合成し、出力は逐次合成とバイト単位で一致する。
+`AOIKANE_SENTENCE_WORKERS`で文の並列数（1〜8、1で逐次）を変えられる。
+
 ## ブラウザで使う
 
 同じエンジンをWebAssemblyにして、GitHub Pagesなどの静的ホスティングで合成できる。

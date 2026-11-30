@@ -40,7 +40,7 @@ type Input struct {
 }
 
 type Engine struct {
-	mu         sync.Mutex
+	mu         sync.RWMutex // Render shares the immutable graphs; Close excludes it
 	profile    onnx.OriginalKernelProfile
 	featnet    *onnx.Graph
 	vocoder    *onnx.Graph
@@ -210,8 +210,8 @@ func (e *Engine) Render(ctx context.Context, input Input) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	e.mu.Lock()
-	defer e.mu.Unlock()
+	e.mu.RLock()
+	defer e.mu.RUnlock()
 	if e.featnet == nil || e.vocoder == nil {
 		return nil, fmt.Errorf("portable synthesis engine is closed")
 	}
