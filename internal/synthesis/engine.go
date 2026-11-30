@@ -210,6 +210,8 @@ func (e *Engine) Render(ctx context.Context, input Input) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	acquireRender()
+	defer releaseRender()
 	e.mu.RLock()
 	defer e.mu.RUnlock()
 	if e.featnet == nil || e.vocoder == nil {
@@ -250,7 +252,9 @@ func (e *Engine) Render(ctx context.Context, input Input) ([]byte, error) {
 	errs := make([]error, len(jobs))
 	var next atomic.Int64
 	var wg sync.WaitGroup
-	workers := min(max(runtime.GOMAXPROCS(0), browserVocoderParallelism()), len(jobs))
+	// Each concurrent chunk holds its own vocoder intermediates; beyond eight
+	// the extra memory buys little speed because the convolutions already split.
+	workers := min(max(min(runtime.GOMAXPROCS(0), 8), browserVocoderParallelism()), len(jobs))
 	wg.Add(workers)
 	for w := 0; w < workers; w++ {
 		go func() {
